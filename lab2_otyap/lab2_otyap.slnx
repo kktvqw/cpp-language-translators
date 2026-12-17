@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="lab2_otyap/lab2_otyap.vcxproj" Id="5ae09e2c-c6f3-42c5-8694-5b6c305cb1d4" />
+</Solution>

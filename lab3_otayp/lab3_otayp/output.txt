@@ -1,0 +1,3 @@
+select[kw] a[id] +[ao] b[id] *[ao] 2[vl] @abc[wl] case[kw] 100[vl] x[id] =[eq] x[id] -[ao] 1[vl] ;[sc] y[id] =[eq] y[id] /[ao] 2[vl]
+a b x x y y
+2 100 1 2

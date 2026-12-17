@@ -1,0 +1,3 @@
+﻿  lab1.cpp
+S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab1\lab1\lab1.cpp(38,16): warning C4309: return: усечение константного значения
+  lab1.vcxproj -> S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab1\x64\Debug\lab1.exe

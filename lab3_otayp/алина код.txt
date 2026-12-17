@@ -1,0 +1,229 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <iostream>
+#include <vector>
+#include <fstream>
+#include <cstring>
+using namespace std;
+
+enum States { S, A, B, C, D, H, F, E, SF, N }; // Состояния автомата
+
+enum LexemType { Kw, Ao, Co, Vl, Id, Wl, Eq };
+
+struct Lex{
+  char* Lex; // Текст лексемы
+  LexemType type; // Тип лексемы
+};
+
+States matrix[8][10]
+{ // Матрица переходов
+
+  //S, A,  B,  C,  D,  H, F,  E, SF, N, 
+   A,  A,  E, SF, SF, SF, F,  E, A, SF, // буквы
+   B,  A,  B, SF, SF, SF, F,  E, B, SF, // цифры
+   C, SF, SF, SF, SF, SF, F, SF, C, SF, // "+" и "-"
+   D, SF, SF, SF, SF, SF, F, SF, D, SF, // "<"
+   H, SF, SF, SF,  N, SF, F, SF, H, SF,  // ">"
+   H, SF, SF, SF,  N, N,  F, SF, H, SF, // "="
+   S,  F,  F,  F,  F,  F, F,  F, S,  F,  // разделители
+   E,  E,  E,  E,  E,  E, E,  E, E,  E,  // символы, которых нет в алфавите
+};
+
+void TypeOfText(Lex& text, int& length)
+/* Функция, проверяющая лексемы на соответсвие ключевым словам, константам и операторам */
+{
+  if (text.type == Id)
+  {
+    if (!strcmp(text.Lex, "select") || !strcmp(text.Lex, "case")
+      || !strcmp(text.Lex, "default") || !strcmp(text.Lex, "end")) {
+      text.type = Kw;
+    }
+    else { 
+      text.type = Id; 
+
+      if (length > 5) text.type = Wl;
+    
+    }  
+  }
+  else if (text.type == Vl)
+  {
+    int a = -32768;
+    int b = 32767;
+
+    if (atoi(text.Lex) < a || atoi(text.Lex) > b) text.type = Wl;
+  }
+  if (!strcmp(text.Lex, "<>") || !strcmp(text.Lex, "<") || !strcmp(text.Lex, ">")
+    || !strcmp(text.Lex, "<=") || !strcmp(text.Lex, ">=")) {
+    text.type = Co;
+  }
+  if (!strcmp(text.Lex, "=")) text.type = Eq;
+}
+
+int TypeOfSymbol(char current_char)
+/* Функция, определяющая тип текущего символа */
+{
+  if (isalpha(current_char)) return 0; //буква
+
+  else if (isdigit(current_char)) return 1; //цифра
+
+  else if (current_char == '+' || current_char == '-') return 2;
+
+  else if (current_char == '<') return 3;
+
+  else if (current_char == '>') return 4;
+
+  else if (current_char == '=') return 5;
+
+  else if (current_char == ' ' || current_char == '\0' || current_char == '\r' || current_char == '\n' || current_char == '\t') return 6;
+
+  else return 7;
+}
+
+vector <Lex>* Lex_Analysis(char* text) //Лексический анализатор
+{
+  Lex text1;
+  vector <Lex>* result = new vector <Lex>;
+  States state = S;
+  int position = 0;
+  int first_pos = 0;
+  do {
+    char cur = text[position];
+
+    if ((state == F || state == SF) && position > 0 &&
+      (text[position - 1] != ' ' && text[position - 1] != '\n' &&
+        text[position - 1] != '\r' && text[position - 1] != '\t')) {
+      position--;
+      cur = text[position];
+    }
+
+    if ((state == S || state == SF) && (cur != ' ' && cur != '\0' && cur != '\n' && cur != '\r' && cur != '\t'))
+      first_pos = position;
+
+    state = matrix[TypeOfSymbol(cur)][state]; //Переход по матрице состояний
+
+    //Определяем тип лексемы
+    if (state == A) text1.type = Id;
+    else if (state == B) text1.type = Vl;
+    else if (state == D || state == H || state == N) text1.type = Co;
+    else if (state == C) text1.type = Ao;
+    else if (state == E) text1.type = Wl;
+
+    //Копируем лексему
+    else if (state == F || state == SF)
+    {
+      int length = position - first_pos;// Определяем размер лексемы
+      text1.Lex = new char[length + 1];
+
+      strncpy(&text1.Lex[0], &text[first_pos], length);//Копируем лексему посимвольно в массив text1
+      text1.Lex[length] = '\0';
+
+      TypeOfText(text1, length); //Проверяем тип лексемы
+
+      if (length > 5 && text1.type == Id) text1.type = Wl; // Проверка на длину идентификатора
+
+      result->push_back(text1); //Добавляем лексемы в список лексем
+
+      if ((state == F || state == SF) && (cur == ' ' || cur == '\n' || cur == '\r' || cur == '\t')) state = S;
+    }
+
+  } while (text[position++] != '\0');
+
+  return result;
+}
+
+void print_type_lex(LexemType type, ofstream& of)
+/* Функция, печатающая тип лексем */
+{
+  const char* typelexem = NULL;
+
+  if (type == Kw) typelexem = "kw";
+  else if (type == Ao) typelexem = "ao";
+  else if (type == Co) typelexem = "co";
+  else if (type == Vl) typelexem = "vl";
+  else if (type == Id) typelexem = "id";
+  else if (type == Wl) typelexem = "wl";
+  else if (type == Eq) typelexem = "eq";
+
+  of << "[" << typelexem << "]";
+  cout << "[" << typelexem << "]";
+}
+void out(vector<Lex>* result, ofstream& of) // Вывод списков
+{
+  if (result->size()) {
+    for (unsigned int i = 0; i < result->size(); i++) { // Вывод списка лексем с их типами 1 строка
+      of << result->at(i).Lex;
+      cout << result->at(i).Lex;
+      print_type_lex(result->at(i).type, of);
+      if (i != result->size() - 1) of << " ";
+    }
+    of << endl;
+    cout << endl;
+    for (unsigned int i = 0; i < result->size(); i++) {  //Вывод списка идентификаторов 2 строка
+
+      if (result->at(i).type == Id)
+      {
+        of << result->at(i).Lex;
+        of << " ";
+        cout << result->at(i).Lex;
+        cout << " ";
+      }
+    }
+    of << endl;
+    cout << endl;
+    for (unsigned int i = 0; i < result->size(); i++) {  //Вывод списка констант 3 строка
+
+      if (result->at(i).type == Vl)
+      {
+        of << result->at(i).Lex;
+        of << " ";
+        cout << result->at(i).Lex;
+        cout << " ";
+      }
+    }
+  }
+}
+
+int Size_File()
+/* Функция, реализующая подсчёт кол-ва всех эл-ов в файле */
+{
+  ifstream fi("input.txt");
+  int size = 0;
+  fi.seekg(0, ios::end);
+  size = fi.tellg();
+  fi.seekg(0, ios::beg);
+  fi.close();
+  return size + 1;
+}
+
+void Delete(vector<Lex>* result)
+{ // Удаление вектора лексем
+  for (unsigned int i = 0; i < result->size(); i++)
+  {
+    delete result->at(i).Lex;
+  }
+  delete result;
+}
+
+int main()
+{
+  int size_array = Size_File(); //узнаём размер файла
+
+  ifstream fin("input.txt");
+  ofstream fout("output.txt");
+
+  char* full_text = new char[size_array]; //динамический массив, который хранит весь текст из файла
+  fin.getline(full_text, size_array, '\0');
+
+  vector <Lex>* box_final_result = Lex_Analysis(full_text);
+
+  // Вывод результата в консоль и файл
+  out(box_final_result, fout);
+
+  fout.close();
+  fin.close();
+
+  // Очистка памяти
+  delete[] full_text;
+  Delete(box_final_result);
+  return 0;
+
+}

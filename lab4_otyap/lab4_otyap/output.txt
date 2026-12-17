@@ -1,0 +1,2 @@
+select[se] a[id] case[ca] 0[vl] k[id] =[eq] a[id] case[ca] 1[vl] k[id] =[eq] b[id] case[ca] 2[vl] k[id] =[eq] c[id] end[en] select[se] 1[vl] case[ca] 0[vl]
+12 ao de en

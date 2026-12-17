@@ -1,0 +1,7 @@
+select a
+case 0 k=a
+case 1 k=b
+case 2 k=c
+end
+select 1
+case 0

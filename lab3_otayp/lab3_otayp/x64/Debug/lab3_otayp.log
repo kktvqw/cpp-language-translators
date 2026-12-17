@@ -1,0 +1,4 @@
+﻿  lab3_otayp.cpp
+S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab3_otayp\lab3_otayp\lab3_otayp.cpp(93,13): warning C4244: инициализация: преобразование "__int64" в "int", возможна потеря данных
+S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab3_otayp\lab3_otayp\lab3_otayp.cpp(183,13): warning C4244: инициализация: преобразование "__int64" в "int", возможна потеря данных
+  lab3_otayp.vcxproj -> S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab3_otayp\x64\Debug\lab3_otayp.exe

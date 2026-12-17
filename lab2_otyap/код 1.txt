@@ -1,0 +1,354 @@
+#define _CRT_SECURE_NO_WARNINGS
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <cstring>
+ 
+using namespace std;
+ 
+/*
+    ========================== СОСТОЯНИЯ И КЛАССЫ СИМВОЛОВ ==========================
+*/
+ 
+// Состояния автомата
+enum AState { S = 0, W = 1, E = 2, F = 3 };
+ 
+// Классы входных символов
+enum CharClass { 
+    CL_LETTER = 0,    // Буква русского алфавита
+    CL_SEPARATOR = 1, // Пробел, табуляция, перевод строки
+    CL_OTHER = 2,     // Недопустимый символ
+    CL_END = 3        // Конец строки (\0)
+};
+ 
+// Максимальная длина слова
+const int MAX_WORD_LEN = 6;
+ 
+/*
+    ========================== МАТРИЦА ПЕРЕХОДОВ ==========================
+    
+    Строки: текущее состояние (S, W, E, F)
+    Столбцы: класс символа (LETTER, SEPARATOR, OTHER, END)
+    
+    Значения: новое состояние
+    
+              LETTER  SEPARATOR  OTHER   END
+        S       W        S         E      F
+        W      W/E       S         E      F
+        E       E        S         E      F
+        F       F        F         F      F
+    
+    Примечание: W->W происходит только если len < MAX_WORD_LEN,
+    иначе W->E (обрабатывается отдельно)
+*/
+ 
+// Матрица переходов [текущее состояние][класс символа] -> новое состояние
+const AState TRANSITION_MATRIX[4][4] = {
+    //  LETTER    SEPARATOR   OTHER     END
+    {   W,        S,          E,        F   },  // S
+    {   W,        S,          E,        F   },  // W (SEPARATOR -> S, не F!)
+    {   E,        S,          E,        F   },  // E
+    {   F,        F,          F,        F   }   // F
+};
+ 
+/*
+    ========================== РАБОТА С КОДИРОВКОЙ ==========================
+    Windows-1251:
+        А-Я: 0xC0-0xDF (192-223)
+        а-я: 0xE0-0xFF (224-255)
+        Ё:   0xA8 (168)
+        ё:   0xB8 (184)
+*/
+ 
+bool isRussianLetter(unsigned char c) {
+    return (c >= 0xC0 && c <= 0xFF) ||  // А-Яа-я
+           c == 0xA8 || c == 0xB8;       // Ёё
+}
+ 
+unsigned char toLowerRus(unsigned char c) {
+    if (c >= 0xC0 && c <= 0xDF) return c + 0x20;  // А-Я -> а-я
+    if (c == 0xA8) return 0xB8;                    // Ё -> ё
+    return c;
+}
+ 
+bool isSeparator(unsigned char c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r';
+}
+ 
+/*
+    Классификация символа — возвращает класс для матрицы переходов
+*/
+CharClass classifyChar(unsigned char c) {
+    if (c == '\0') return CL_END;
+    if (isRussianLetter(c)) return CL_LETTER;
+    if (isSeparator(c)) return CL_SEPARATOR;
+    return CL_OTHER;
+}
+ 
+/*
+    ========================== ПРОВЕРКА ПАЛИНДРОМА ==========================
+    Метод центра: на каждой позиции проверяем, является ли она центром.
+*/
+ 
+struct PalindromeChecker {
+    char buffer[MAX_WORD_LEN + 1];
+    int len;
+    bool isPalindrome;
+    
+    void reset() {
+        len = 0;
+        isPalindrome = false;
+        buffer[0] = '\0';
+    }
+    
+    void addChar(unsigned char c) {
+        if (len >= MAX_WORD_LEN) return;
+        
+        buffer[len] = toLowerRus(c);
+        len++;
+        buffer[len] = '\0';
+        
+        checkPalindromeFromCenters();
+    }
+    
+    /*
+        Проверка через все возможные центры.
+        Палиндром, если существует центр, от которого расширение достигает границ.
+    */
+    void checkPalindromeFromCenters() {
+        if (len == 0) {
+            isPalindrome = false;
+            return;
+        }
+        if (len == 1) {
+            isPalindrome = true;
+            return;
+        }
+        
+        isPalindrome = false;
+        
+        // Нечётные палиндромы: центр в позиции center
+        // Пример: "шалаш" (5 букв), центр=2 (л), проверяем ш==ш, а==а
+        for (int center = 0; center < len; center++) {
+            bool valid = true;
+            int maxK = 0;
+            
+            for (int k = 1; center - k >= 0 && center + k < len; k++) {
+                if (buffer[center - k] != buffer[center + k]) {
+                    valid = false;
+                    break;
+                }
+                maxK = k;
+            }
+            
+            // Проверяем: расширение достигло обеих границ?
+            // Для палиндрома: center - maxK == 0 и center + maxK == len - 1
+            if (valid && center - maxK == 0 && center + maxK == len - 1) {
+                isPalindrome = true;
+                return;
+            }
+        }
+        
+        // Чётные палиндромы: центр между center и center+1
+        // Пример: "abba" (4 буквы), центр между 1 и 2, проверяем b==b, a==a
+        for (int center = 0; center < len - 1; center++) {
+            // Сначала проверяем, что центральные элементы равны
+            if (buffer[center] != buffer[center + 1]) continue;
+            
+            bool valid = true;
+            int maxK = 0;
+            
+            for (int k = 1; center - k >= 0 && center + 1 + k < len; k++) {
+                if (buffer[center - k] != buffer[center + 1 + k]) {
+                    valid = false;
+                    break;
+                }
+                maxK = k;
+            }
+            
+            // Проверяем: расширение достигло обеих границ?
+            if (valid && center - maxK == 0 && center + 1 + maxK == len - 1) {
+                isPalindrome = true;
+                return;
+            }
+        }
+    }
+};
+ 
+/*
+    ========================== КОНТЕЙНЕР ЛЕКСЕМЫ ==========================
+*/
+struct Lex {
+    bool valid;
+    char* str;
+};
+ 
+/*
+    ========================== ЛЕКСИЧЕСКИЙ АНАЛИЗАТОР ==========================
+    
+    Переходы выполняются ПО МАТРИЦЕ, а не через switch-case!
+*/
+ 
+vector<Lex> LexAnalysis(char* str) {
+    vector<Lex> result;
+    int position = 0;
+    AState state = S;
+    Lex lexema;
+    int firstPos = 0;
+    
+    PalindromeChecker checker;
+    
+    while (state != F) {
+        unsigned char currentChar = (unsigned char)str[position];
+        
+        // 1. Классификация символа
+        CharClass charClass = classifyChar(currentChar);
+        
+        // 2. Действия ПЕРЕД переходом (зависят от текущего состояния)
+        
+        // Если в S и пришла буква — начало нового слова
+        if (state == S && charClass == CL_LETTER) {
+            firstPos = position;
+            checker.reset();
+            checker.addChar(currentChar);  // Первая буква
+        }
+        // Если в W и пришла буква — добавляем в буфер и проверяем палиндром
+        else if (state == W && charClass == CL_LETTER && checker.len < MAX_WORD_LEN) {
+            checker.addChar(currentChar);
+        }
+        
+        // Если в W и конец слова — сохраняем результат
+        if (state == W && (charClass == CL_SEPARATOR || charClass == CL_END)) {
+            int length = position - firstPos;
+            lexema.str = new char[length + 1];
+            strncpy(lexema.str, str + firstPos, length);
+            lexema.str[length] = '\0';
+            lexema.valid = checker.isPalindrome;
+            result.push_back(lexema);
+        }
+        
+        // 3. ПЕРЕХОД ПО МАТРИЦЕ
+        AState newState = TRANSITION_MATRIX[state][charClass];
+        
+        // Особый случай: W + LETTER при len >= MAX_WORD_LEN -> E
+        if (state == W && charClass == CL_LETTER && checker.len >= MAX_WORD_LEN) {
+            newState = E;
+        }
+        
+        state = newState;
+        position++;
+    }
+    
+    return result;
+}
+ 
+/*
+    ========================== РАБОТА С ФАЙЛАМИ ==========================
+*/
+ 
+char* readFile(const char* filename) {
+    ifstream file(filename, ios::binary | ios::ate);
+    if (!file) {
+        cout << "Ошибка: не удалось открыть файл " << filename << endl;
+        return nullptr;
+    }
+    
+    streamsize size = file.tellg();
+    file.seekg(0, ios::beg);
+    
+    char* buffer = new char[size + 1];
+    if (file.read(buffer, size)) {
+        buffer[size] = '\0';
+        return buffer;
+    }
+    
+    delete[] buffer;
+    return nullptr;
+}
+ 
+void writeFile(const char* filename, const vector<Lex>& lexemes) {
+    ofstream file(filename);
+    if (!file) {
+        cout << "Ошибка: не удалось создать файл " << filename << endl;
+        return;
+    }
+    
+    bool first = true;
+    for (size_t i = 0; i < lexemes.size(); i++) {
+        if (lexemes[i].valid) {
+            if (!first) file << " ";
+            file << lexemes[i].str;
+            first = false;
+        }
+    }
+    file << endl;
+}
+ 
+/*
+    ========================== ВЫВОД МАТРИЦЫ ==========================
+*/
+void printTransitionMatrix() {
+    const char* stateNames[] = {"S", "W", "E", "F"};
+    const char* classNames[] = {"LETTER", "SEPARATOR", "OTHER", "END"};
+    
+    cout << "Матрица переходов:" << endl;
+    cout << "        ";
+    for (int j = 0; j < 4; j++) {
+        cout << classNames[j] << "\t";
+    }
+    cout << endl;
+    
+    for (int i = 0; i < 4; i++) {
+        cout << "  " << stateNames[i] << "\t";
+        for (int j = 0; j < 4; j++) {
+            cout << stateNames[TRANSITION_MATRIX[i][j]] << "\t";
+        }
+        cout << endl;
+    }
+    cout << endl;
+}
+ 
+/*
+    ========================== ГЛАВНАЯ ФУНКЦИЯ ==========================
+*/
+ 
+int main() {
+    cout << "=== Лексический анализатор палиндромов ===" << endl;
+    cout << "Переходы по МАТРИЦЕ состояний" << endl << endl;
+    
+    printTransitionMatrix();
+    
+    char* str = readFile("input.txt");
+    if (!str) return 1;
+    
+    cout << "Входной текст: " << str << endl << endl;
+    
+    vector<Lex> result = LexAnalysis(str);
+    
+    cout << "Найденные слова:" << endl;
+    for (size_t i = 0; i < result.size(); i++) {
+        cout << "  \"" << result[i].str << "\" - " 
+             << (result[i].valid ? "ПАЛИНДРОМ" : "не палиндром") << endl;
+    }
+    
+    cout << endl << "Палиндромы: ";
+    bool first = true;
+    for (size_t i = 0; i < result.size(); i++) {
+        if (result[i].valid) {
+            if (!first) cout << " ";
+            cout << result[i].str;
+            first = false;
+        }
+    }
+    cout << endl;
+    
+    writeFile("output.txt", result);
+    cout << endl << "Результат записан в output.txt" << endl;
+    
+    delete[] str;
+    for (size_t i = 0; i < result.size(); i++) {
+        delete[] result[i].str;
+    }
+    
+    return 0;
+}

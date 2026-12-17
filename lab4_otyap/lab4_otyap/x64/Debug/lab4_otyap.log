@@ -1,0 +1,4 @@
+﻿  lab4_otyap.cpp
+S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab4_otyap\lab4_otyap\lab4_otyap.cpp(297,19): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab4_otyap\lab4_otyap\lab4_otyap.cpp(304,23): warning C4267: =: преобразование из "size_t" в "int"; возможна потеря данных
+  lab4_otyap.vcxproj -> S:\Yandex.Disk\university\_02_semester\cpp\отяп\lab4_otyap\x64\Debug\lab4_otyap.exe

@@ -1,0 +1,37 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "S:\\Yandex.Disk\\university\\_02_semester\\cpp\\\u043E\u0442\u044F\u043F\\lab4_otyap\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{83FE287B-C85C-4B0B-A2CD-C1F26934EFA8}|lab4_otyap\\lab4_otyap.vcxproj|S:\\Yandex.Disk\\university\\_02_semester\\cpp\\\u043E\u0442\u044F\u043F\\lab4_otyap\\lab4_otyap\\lab4_otyap.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{83FE287B-C85C-4B0B-A2CD-C1F26934EFA8}|lab4_otyap\\lab4_otyap.vcxproj|solutionrelative:lab4_otyap\\lab4_otyap.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "lab4_otyap.cpp",
+              "DocumentMoniker": "S:\\Yandex.Disk\\university\\_02_semester\\cpp\\\u043E\u0442\u044F\u043F\\lab4_otyap\\lab4_otyap\\lab4_otyap.cpp",
+              "RelativeDocumentMoniker": "lab4_otyap\\lab4_otyap.cpp",
+              "ToolTip": "S:\\Yandex.Disk\\university\\_02_semester\\cpp\\\u043E\u0442\u044F\u043F\\lab4_otyap\\lab4_otyap\\lab4_otyap.cpp",
+              "RelativeToolTip": "lab4_otyap\\lab4_otyap.cpp",
+              "ViewState": "AgIAABsBAAAAAAAAAAAAACUBAABNAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-04-30T18:07:26.665Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
